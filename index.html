@@ -853,6 +853,7 @@ function ui(){
       for(let p=0;p<4;p++) if(S.cig[p]&&now-S.cig[p]>=CIG_DUR){ S.cig[p]=0; const k=p<2?0:1; S.butts[k]=Math.min(6,S.butts[k]+1); ch=true; }   // biten sigara izmarit olur
       for(let p=0;p<4;p++){
         if(S.tea[p]&&now-S.tea[p]>TEA_ALL){ S.tea[p]=0; ch=true; }
+        if(S.seats[p].ai&&S.tea[p]){ S.tea[p]=0; ch=true; }   // bilgisayar oyuncular çay içmez
       }
       if(ch) teaPush();
     }
