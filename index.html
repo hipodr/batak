@@ -99,6 +99,7 @@ button:focus-visible{outline:3px solid var(--brass);outline-offset:2px}
 .hand .card.r1{top:calc(var(--cw)*1.14)}
 .hand .card.no{filter:brightness(.6) saturate(.7)}
 .hand .card.sel{--lift:calc(var(--cw)*-.24);transform:rotate(var(--a,0deg)) translateY(var(--lift));box-shadow:0 0 0 3px var(--brass),0 8px 14px rgba(0,0,0,.45)}
+.hand.still .card{transition:none}
 .card .fig{position:absolute;left:29%;top:19%;width:48%;height:auto}
 .hand .palm{position:absolute;left:50%;bottom:calc(var(--cw)*-.2);width:calc(var(--cw)*2.5);transform:translateX(-42%);pointer-events:none;z-index:3;filter:drop-shadow(0 -2px 5px rgba(0,0,0,.35))}
 .net{font-style:normal;font-weight:400;color:var(--muted);font-size:12px;background:none;border:0;padding:0;text-align:right}
@@ -660,7 +661,23 @@ function ui(){
     if(h.length&&(plan.round!==V.round||h.length===13)) plan={round:V.round,top:splitSuits(h)};
     let top=h.filter(c=>plan.top.includes(suit(c))), bot=h.filter(c=>!plan.top.includes(suit(c)));
     if(!bot.length){bot=top;top=[];}   // tek sıra kaldıysa öne al
-    el.innerHTML=top.map(c=>one(c,0)).join('')+bot.map(c=>one(c,1)).join('')+(h.length?PALM:'');
+    /* Kartlar yeniden çizilmez: yalnızca atılan kart kaldırılır, kalanlar yerine kayar. Yeni dağıtımda baştan kurulur. */
+    const want=[...top.map(c=>[c,0]),...bot.map(c=>[c,1])];
+    const have=new Map([...el.querySelectorAll('.card')].map(b=>[+b.dataset.c,b]));
+    if(!want.length||!want.every(w=>have.has(w[0]))){
+      el.classList.add('still');
+      el.innerHTML=top.map(c=>one(c,0)).join('')+bot.map(c=>one(c,1)).join('')+(h.length?PALM:'');
+      layoutHand(); void el.offsetWidth; el.classList.remove('still');
+      return;
+    }
+    const keep=new Set(want.map(w=>w[0]));
+    for(const [c,b] of have) if(!keep.has(c)) b.remove();
+    for(const [c,r] of want){
+      const b=have.get(c), off=mine&&!L.has(c);
+      const cls='card'+(isRed(c)?' red':'')+' r'+r+(off?' no':'')+(c===sel?' sel':'');
+      if(b.className!==cls) b.className=cls;
+      if(off) b.setAttribute('aria-disabled','true'); else b.removeAttribute('aria-disabled');
+    }
     layoutHand();
   }
   /* İki sıra, her biri hafif yelpaze: kartlar çok aşağıdaki ortak bir eksen etrafında açılır. */
