@@ -105,6 +105,16 @@ button:focus-visible{outline:3px solid var(--brass);outline-offset:2px}
 .hist .res td small{display:block;font-size:11px;font-weight:400;color:#6a756f}
 .hist .res td small.neg{color:var(--red);font-weight:700}
 .hist .res tr:last-child td{font-weight:700;background:#ebe4cf}
+.drawerwrap{position:relative;height:58px;flex:none}
+.drawer{position:absolute;left:0;right:0;bottom:0;z-index:6;background:var(--room);border-radius:14px 14px 0 0;padding-top:9px}
+.drawer::before{content:"";position:absolute;top:2px;left:50%;width:36px;height:4px;margin-left:-18px;border-radius:2px;background:#3a5a50}
+.drawer.open{box-shadow:0 -14px 30px rgba(0,0,0,.55)}
+.drawer .scores{cursor:pointer}
+.drawer-body{max-height:0;overflow:hidden;transition:max-height .28s ease}
+.drawer.open .drawer-body{max-height:62vh}
+.drawer-body .inner{margin-top:8px;background:var(--ivory);color:var(--ink);border-radius:12px;padding:8px}
+.drawer-body .hist{max-height:48vh}
+.drawer-body p{margin:8px;font-size:14px;color:#465350;text-align:center}
 .hand.still .card{transition:none}
 .card .fig{position:absolute;left:29%;top:19%;width:48%;height:auto}
 .hand .palm{position:absolute;left:50%;bottom:calc(var(--cw)*-.2);width:calc(var(--cw)*2.5);transform:translateX(-42%);pointer-events:none;z-index:3;filter:drop-shadow(0 -2px 5px rgba(0,0,0,.35))}
@@ -176,7 +186,10 @@ button:focus-visible{outline:3px solid var(--brass);outline-offset:2px}
 </section>
 <p class="msg" id="msg" aria-live="polite"></p>
 <section class="hand" id="hand" aria-label="Elindeki kartlar"></section>
-<ul class="scores" id="scores" aria-label="Puanlar"></ul>
+<div class="drawerwrap"><div class="drawer" id="drawer">
+  <ul class="scores" id="scores" role="button" tabindex="0" aria-expanded="false" aria-controls="histbox" aria-label="Puanlar. Dokununca puan çizelgesi açılır ya da kapanır"></ul>
+  <div class="drawer-body" id="histbox"></div>
+</div></div>
 </main>
 
 <script src="https://unpkg.com/mqtt@5.10.1/dist/mqtt.min.js"></script>
@@ -698,6 +711,7 @@ function ui(){
       cards.forEach((c,i)=>c.style.setProperty('--a',((i-(n-1)/2)*stepA).toFixed(2)+'deg'));
     }
   }
+  let lastHist='';
   function renderHead(){
     let t='';
     if(V.phase==='bid') t=V.decl>=0?`En yüksek ${V.bid} · ${nm(V.decl)}`:'İhale açık';
@@ -705,6 +719,8 @@ function ui(){
     else if(dealt()) t=`İhale ${V.bid} · ${nm(V.decl)} · koz <span class="sx">${GLYPH[V.trump]}</span>`;
     $('contract').innerHTML=t;
     $('scores').innerHTML=V.scores.map((s,p)=>`<li class="${s<0?'neg':''}">${nm(p)||'—'}<b>${signed(s).replace('+','')}</b></li>`).join('');
+    const hh='<div class="inner">'+((V.hist)&&(V.hist).length?histTable(V.hist,[0,1,2,3].map(p=>[p,nm(p)||'—']),V.scores):'<p>Henüz biten el yok. İlk el bitince puanlar burada alt alta toplanır.</p>')+'</div>';
+    if(hh!==lastHist){ lastHist=hh; $('histbox').innerHTML=hh; const x=$('histbox').querySelector('.hist'); if(x) x.scrollTop=x.scrollHeight; }
     netText();
   }
   function renderMsg(){
@@ -800,6 +816,14 @@ function ui(){
     armed=Date.now(); btn.textContent='Emin misin?';
     setTimeout(()=>{if(armed){armed=0;btn.textContent='Çıkış';}},3000);
   });
+  /* Alttaki puan şeridine dokununca çizelge yukarı açılır, tekrar dokununca iner. */
+  const toggleSheet=()=>{
+    const d=$('drawer'), o=d.classList.toggle('open');
+    $('scores').setAttribute('aria-expanded',o);
+    const x=d.querySelector('.hist'); if(o&&x) x.scrollTop=x.scrollHeight;
+  };
+  $('scores').addEventListener('click',toggleSheet);
+  $('scores').addEventListener('keydown',e=>{ if(e.key==='Enter'||e.key===' '){e.preventDefault();toggleSheet();} });
   addEventListener('resize',layoutHand);
   $('sound').addEventListener('click',()=>{A.asked=true;setSound(!A.on);});
   let quiet=false; try{quiet=localStorage.getItem('batak-ses')==='0';}catch(e){}
