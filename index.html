@@ -93,11 +93,13 @@ button:focus-visible{outline:3px solid var(--brass);outline-offset:2px}
 .scores .neg b{color:#ff9a8f}
 .goal{margin:0;text-align:center;font-size:11px;color:var(--muted)}
 
-:root{--cw:clamp(58px,18vw,92px)}
-.hand{display:block;position:relative;padding:0;min-height:0;height:calc(var(--cw)*2.05);overflow:hidden}
-.hand .card{position:absolute;top:calc(var(--cw)*.32);left:calc(50% - var(--cw)/2);transform-origin:50% calc(var(--cw)*4.2);transform:rotate(var(--a,0deg)) translateY(var(--lift,0px));transition:transform .15s}
+:root{--cw:clamp(54px,17vw,86px)}
+.hand{display:block;position:relative;padding:0;min-height:0;height:calc(var(--cw)*2.5);overflow:hidden}
+.hand .card{position:absolute;top:calc(var(--cw)*.3);left:calc(50% - var(--cw)/2);transform-origin:50% calc(var(--cw)*9);transform:rotate(var(--a,0deg)) translateY(var(--lift,0px));transition:transform .15s}
+.hand .card.r1{top:calc(var(--cw)*1.14)}
 .hand .card.no{filter:brightness(.6) saturate(.7)}
-.hand .card.sel{--lift:calc(var(--cw)*-.26);transform:rotate(var(--a,0deg)) translateY(var(--lift));box-shadow:0 0 0 3px var(--brass),0 8px 14px rgba(0,0,0,.45)}
+.hand .card.sel{--lift:calc(var(--cw)*-.24);transform:rotate(var(--a,0deg)) translateY(var(--lift));box-shadow:0 0 0 3px var(--brass),0 8px 14px rgba(0,0,0,.45)}
+.hand .palm{position:absolute;left:50%;bottom:-2px;width:calc(var(--cw)*3.1);transform:translateX(-42%);pointer-events:none;z-index:3;filter:drop-shadow(0 -2px 5px rgba(0,0,0,.35))}
 .net{font-style:normal;font-weight:400;color:var(--muted);font-size:12px;background:none;border:0;padding:0;text-align:right}
 .net b{color:var(--chalk);letter-spacing:.08em}
 .menu{position:fixed;inset:0;z-index:10;background:var(--room);display:grid;place-items:center;padding:20px 16px;overflow:auto}
@@ -639,26 +641,33 @@ function ui(){
     }
     return best;
   }
+  /* Kartları tutan el: alttan giren başparmak (çizim). */
+  const PALM='<svg class="palm" viewBox="0 0 220 84" aria-hidden="true"><path d="M0 84V50C26 30 70 18 120 13c44-4 86 2 94 22 6 18-16 28-48 31-44 4-86 9-112 18Z" fill="#dfae86" stroke="#b07f58" stroke-width="2"/><path d="M164 19c24-2 44 5 44 18 0 11-18 16-42 16-8-10-9-23-2-34Z" fill="#f4dccb" stroke="#c99f7e" stroke-width="1.5"/><path d="M100 24c3 8 3 16 0 24M112 22c3 8 3 17 0 25" fill="none" stroke="#b98a63" stroke-width="1.6" stroke-linecap="round"/></svg>';
   function renderHand(){
     const el=$('hand'), h=V.hand.slice().sort(cmp);
     const mine=V.phase==='play'&&V.turn===V.me&&!NET.pending;
     const L=new Set(mine?legal(h,V.trick,V.trump,V.broken):[]);
     if(!L.has(sel)) sel=-1;
-    const one=c=>{
-      const cls=(mine&&!L.has(c)?' no':'')+(c===sel?' sel':'');
+    const one=(c,r)=>{
+      const cls=' r'+r+(mine&&!L.has(c)?' no':'')+(c===sel?' sel':'');
       return `<button type="button" class="card${isRed(c)?' red':''}${cls}" data-c="${c}" aria-label="${label(c)}"${mine&&!L.has(c)?' aria-disabled="true"':''}>${face(c)}</button>`;
     };
-    el.innerHTML=h.map(one).join('');
+    if(h.length&&(plan.round!==V.round||h.length===13)) plan={round:V.round,top:splitSuits(h)};
+    let top=h.filter(c=>plan.top.includes(suit(c))), bot=h.filter(c=>!plan.top.includes(suit(c)));
+    if(!bot.length){bot=top;top=[];}   // tek sıra kaldıysa öne al
+    el.innerHTML=top.map(c=>one(c,0)).join('')+bot.map(c=>one(c,1)).join('')+(h.length?PALM:'');
     layoutHand();
   }
-  /* Yelpaze: kartlar elde tutulur gibi, alttaki ortak bir eksen etrafında açılır. */
+  /* İki sıra, her biri hafif yelpaze: kartlar çok aşağıdaki ortak bir eksen etrafında açılır. */
   function layoutHand(){
-    const el=$('hand'), cards=[...el.querySelectorAll('.card')], n=cards.length;
-    if(!n) return;
-    const cw=cards[0].offsetWidth, R=cw*4.2;
-    const max=Math.asin(Math.min(0.75,Math.max(0.1,(el.clientWidth-cw*1.05)/(2*R))))*180/Math.PI;
-    const stepA=n>1?Math.min(6.5,2*max/(n-1)):0;
-    cards.forEach((c,i)=>c.style.setProperty('--a',((i-(n-1)/2)*stepA).toFixed(2)+'deg'));
+    const el=$('hand');
+    for(const r of ['r0','r1']){
+      const cards=[...el.querySelectorAll('.card.'+r)], n=cards.length;
+      if(!n) continue;
+      const cw=cards[0].offsetWidth, R=cw*9;
+      const sp=n>1?Math.min(cw*0.8,(el.clientWidth-cw*1.08)/(n-1)):0, stepA=sp/R*180/Math.PI;
+      cards.forEach((c,i)=>c.style.setProperty('--a',((i-(n-1)/2)*stepA).toFixed(2)+'deg'));
+    }
   }
   function renderHead(){
     let t='';
