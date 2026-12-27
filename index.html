@@ -94,11 +94,13 @@ button:focus-visible{outline:3px solid var(--brass);outline-offset:2px}
 .goal{margin:0;text-align:center;font-size:11px;color:var(--muted)}
 
 :root{--cw:clamp(54px,17vw,86px)}
-.hand{display:block;position:relative;padding:0;min-height:0;height:calc(var(--cw)*2.5);overflow:hidden}
-.hand .card{position:absolute;top:calc(var(--cw)*.3);left:calc(50% - var(--cw)/2);transform-origin:50% calc(var(--cw)*9);transform:rotate(var(--a,0deg)) translateY(var(--lift,0px));transition:transform .15s}
-.hand .card.r1{top:calc(var(--cw)*1.14)}
+.hand{display:block;position:relative;padding:0;min-height:0;height:calc(var(--cw)*2.56);overflow:hidden}
+.hand .card{position:absolute;top:calc(var(--cw)*.36);left:calc(50% - var(--cw)/2);transform-origin:50% calc(var(--cw)*9);transform:rotate(var(--a,0deg)) translateY(calc(var(--lift,0px) + var(--dy,0px)));transition:transform .15s}
+.hand .card.g0{--dy:calc(var(--cw)*-.09)}
+.hand .card.g1{--dy:calc(var(--cw)*.03)}
+.hand .card.r1{top:calc(var(--cw)*1.2)}
 .hand .card.no{filter:brightness(.6) saturate(.7)}
-.hand .card.sel{--lift:calc(var(--cw)*-.24);transform:rotate(var(--a,0deg)) translateY(var(--lift));box-shadow:0 0 0 3px var(--brass),0 8px 14px rgba(0,0,0,.45)}
+.hand .card.sel{--lift:calc(var(--cw)*-.24);box-shadow:0 0 0 3px var(--brass),0 8px 14px rgba(0,0,0,.45)}
 .hist{max-height:172px;overflow:auto;border-radius:8px}
 .hist .res th,.hist .res td{text-align:center;width:25%}
 .hist .res thead th{position:sticky;top:0;background:var(--ivory);color:var(--ink);font-size:13px;font-weight:700}
@@ -678,12 +680,14 @@ function ui(){
     const L=new Set(mine?legal(h,V.trick,V.trump,V.broken):[]);
     if(!L.has(sel)) sel=-1;
     const one=(c,r)=>{
-      const cls=' r'+r+(mine&&!L.has(c)?' no':'')+(c===sel?' sel':'');
+      const cls=' r'+r+' g'+grp(c,r)+(mine&&!L.has(c)?' no':'')+(c===sel?' sel':'');
       return `<button type="button" class="card${isRed(c)?' red':''}${cls}" data-c="${c}" aria-label="${label(c)}"${mine&&!L.has(c)?' aria-disabled="true"':''}>${face(c)}</button>`;
     };
     if(h.length&&(plan.round!==V.round||h.length===13)) plan={round:V.round,top:splitSuits(h)};
     let top=h.filter(c=>plan.top.includes(suit(c))), bot=h.filter(c=>!plan.top.includes(suit(c)));
     if(!bot.length){bot=top;top=[];}   // tek sıra kaldıysa öne al
+    /* Sıradaki iki renk göz ayırsın diye: ilk renk bir tık yukarıda, ikincisi aşağıda durur. */
+    const first=[top.length?suit(top[0]):-1,bot.length?suit(bot[0]):-1], grp=(c,r)=>suit(c)===first[r]?0:1;
     /* Kartlar yeniden çizilmez: yalnızca atılan kart kaldırılır, kalanlar yerine kayar. Yeni dağıtımda baştan kurulur. */
     const want=[...top.map(c=>[c,0]),...bot.map(c=>[c,1])];
     const have=new Map([...el.querySelectorAll('.card')].map(b=>[+b.dataset.c,b]));
@@ -697,7 +701,7 @@ function ui(){
     for(const [c,b] of have) if(!keep.has(c)) b.remove();
     for(const [c,r] of want){
       const b=have.get(c), off=mine&&!L.has(c);
-      const cls='card'+(isRed(c)?' red':'')+' r'+r+(off?' no':'')+(c===sel?' sel':'');
+      const cls='card'+(isRed(c)?' red':'')+' r'+r+' g'+grp(c,r)+(off?' no':'')+(c===sel?' sel':'');
       if(b.className!==cls) b.className=cls;
       if(off) b.setAttribute('aria-disabled','true'); else b.removeAttribute('aria-disabled');
     }
