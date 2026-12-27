@@ -128,6 +128,28 @@ button:focus-visible{outline:3px solid var(--brass);outline-offset:2px}
 .tea-btn{position:absolute;right:4%;bottom:5%;background:rgba(8,26,21,.6);border:1px solid rgba(255,255,255,.3);border-radius:999px;color:var(--chalk);font-size:12px;font-weight:600;padding:7px 11px}
 .tea-btn:disabled{opacity:.75}
 .tea-btn[hidden]{display:none}
+.bar{display:flex;align-items:center;gap:8px;min-height:32px}
+.bar .msg{flex:1;min-width:0;text-align:left}
+.acts{display:flex;gap:6px;flex:none}
+.act{background:#17332c;border:1px solid #3a5a50;border-radius:999px;color:var(--chalk);font-size:12px;font-weight:600;padding:7px 10px;white-space:nowrap}
+.act:disabled{opacity:.6}
+.act[hidden]{display:none}
+.app{gap:6px}
+.table{min-height:252px}
+.hand{margin-top:calc(var(--cw)*-.22);pointer-events:none}
+.hand .card{pointer-events:auto}
+#tea0{right:19%;bottom:4%;left:auto;top:auto}#tea1{right:4%;top:22%;left:auto;bottom:auto}#tea2{left:19%;top:4%;right:auto;bottom:auto}#tea3{left:4%;bottom:22%;right:auto;top:auto}
+.ash{position:absolute;width:calc(var(--tw)*1.3);pointer-events:none;filter:drop-shadow(0 3px 4px rgba(0,0,0,.35))}
+.ash[hidden]{display:none}
+.ash svg{display:block;width:100%;height:auto;overflow:visible}
+.ash.c0{right:2.5%;bottom:3%}.ash.c1{right:2.5%;top:3%}.ash.c2{left:2.5%;top:3%}.ash.c3{left:2.5%;bottom:3%}
+.ash .cig,.ash .butt{display:none}
+.ash .cig.lit,.ash .butt.on{display:block}
+.ash .paper{transform-box:fill-box;transform-origin:0 50%;transform:scaleX(var(--b,1));transition:transform 1s linear}
+.ash .tip{transform:translateX(calc(10px + var(--b,1)*24px));transition:transform 1s linear}
+.ash .smoke{fill:none;stroke:#ececec;stroke-width:2.2;stroke-linecap:round;opacity:0;animation:smoke 3.2s ease-out infinite}
+.ash .smoke.s2{animation-delay:1.6s}
+@keyframes smoke{0%{opacity:0;transform:translateY(4px)}25%{opacity:.55}100%{opacity:0;transform:translateY(-22px)}}
 .hand.still .card{transition:none}
 .card .fig{position:absolute;left:29%;top:19%;width:48%;height:auto}
 .hand .palm{position:absolute;left:50%;bottom:calc(var(--cw)*-.2);width:calc(var(--cw)*2.5);transform:translateX(-42%);pointer-events:none;z-index:3;filter:drop-shadow(0 -2px 5px rgba(0,0,0,.35))}
@@ -195,11 +217,14 @@ button:focus-visible{outline:3px solid var(--brass);outline-offset:2px}
     <div class="slot" id="slot0"></div>
   </div>
   <div class="seat" id="seat0"></div>
+  <div class="ash" id="ashA" hidden></div><div class="ash" id="ashB" hidden></div>
   <div class="tea" id="tea0"></div><div class="tea" id="tea1"></div><div class="tea" id="tea2"></div><div class="tea" id="tea3"></div>
-  <button class="tea-btn" id="teaBtn" type="button" hidden>Çay söyle</button>
   <div class="panel" id="panel" hidden></div>
 </section>
-<p class="msg" id="msg" aria-live="polite"></p>
+<div class="bar">
+  <p class="msg" id="msg" aria-live="polite"></p>
+  <div class="acts"><button class="act" id="cigBtn" type="button" hidden>Sigara yak</button><button class="act" id="teaBtn" type="button" hidden>Çay söyle</button></div>
+</div>
 <section class="hand" id="hand" aria-label="Elindeki kartlar"></section>
 <div class="drawerwrap"><div class="drawer" id="drawer">
   <ul class="scores" id="scores" role="button" tabindex="0" aria-expanded="false" aria-controls="histbox" aria-label="Puanlar. Dokununca puan çizelgesi açılır ya da kapanır"></ul>
@@ -359,7 +384,7 @@ function aiBid(p){
 
 /* ---------- Oyun durumu (yalnızca masa sahibinin tarayıcısında tutulur) ---------- */
 function blank(seats){
-  S={scores:[0,0,0,0],dealer:3,round:0,hist:[],tea:[0,0,0,0],seats,phase:'lobby',turn:-1,first:0,bid:4,decl:-1,forced:false,
+  S={scores:[0,0,0,0],dealer:3,round:0,hist:[],tea:[0,0,0,0],cig:[0,0,0,0],butts:[0,0],seats,phase:'lobby',turn:-1,first:0,bid:4,decl:-1,forced:false,
      bidLog:[null,null,null,null],bidCount:0,trump:-1,hands:[[],[],[],[]],trick:[],tricks:[0,0,0,0],played:[],
      voids:[0,1,2,3].map(()=>[false,false,false,false]),broken:false,last:null,champ:-1};
 }
@@ -518,7 +543,7 @@ function ui(){
   function pubState(){
     return {seats:S.seats.map(s=>({name:s.name,ai:s.ai,tag:s.tag||null})),counts:S.hands.map(h=>h.length),
       phase:S.phase,turn:S.turn,bid:S.bid,decl:S.decl,forced:S.forced,bidLog:S.bidLog,trump:S.trump,trick:S.trick,
-      tricks:S.tricks,scores:S.scores,hist:S.hist||[],tea:(S.tea||[0,0,0,0]).slice(),now:Date.now(),last:S.last,champ:S.champ,round:S.round,broken:S.broken,code:NET.room};
+      tricks:S.tricks,scores:S.scores,hist:S.hist||[],tea:(S.tea||[0,0,0,0]).slice(),cig:(S.cig||[0,0,0,0]).slice(),butts:(S.butts||[0,0]).slice(),now:Date.now(),last:S.last,champ:S.champ,round:S.round,broken:S.broken,code:NET.room};
   }
   function sync(){
     if(mode!=='host'||!NET.ok) return;
@@ -560,6 +585,7 @@ function ui(){
     }
     if(seat<1) return;
     if(m.t==='leave'){ send(T()+'/h/'+m.pid,'',true); H.pids[seat]=null; S.seats[seat]={name:AI_NAMES[seat],ai:true,tag:null}; go(); return; }
+    if(m.t==='cig'){ S.cig=S.cig||[0,0,0,0]; if(S.phase!=='lobby'&&!S.cig[seat]){ S.cig[seat]=Date.now(); teaPush(); } return; }
     if(m.t==='tea'){ S.tea=S.tea||[0,0,0,0]; if(S.phase!=='lobby'&&(!S.tea[seat]||Date.now()-S.tea[seat]>TEA_ALL)){ S.tea[seat]=Date.now(); teaPush(); } return; }
     if(tryMove(seat,m.t,m.v)) go(); else sync();
   }
@@ -747,7 +773,7 @@ function ui(){
     else if(V.me<0&&dealt()) m='Masada boş yer yok, oyunu izliyorsun';
     else if(V.phase==='bid') m=me?'Kaç el alırsın?':`${V.seats[p].name} düşünüyor`;
     else if(V.phase==='trump') m=me?'Kozu seç':`${V.seats[p].name} kozu seçiyor`;
-    else if(V.phase==='play') m=me?(NET.pending?'Kart gönderiliyor':V.trick.length?'Sıra sende':'Sıra sende, eli sen açıyorsun'):`${V.seats[p].name} oynuyor`;
+    else if(V.phase==='play') m=me?(NET.pending?'Kart gönderiliyor':V.trick.length?'Sıra sende':'Sıra sende, eli sen aç'):`${V.seats[p].name} oynuyor`;
     else if(V.phase==='trickEnd'&&V.trick.length===4){const w=winner(V.trick,V.trump); m=w===V.me?'Eli sen aldın':`Eli ${V.seats[w].name} aldı`;}
     $('msg').textContent=m;
   }
@@ -787,27 +813,59 @@ function ui(){
     }
     for(let i=0;i<4;i++) if(!keep[i]) $('tea'+i).classList.remove('on');
     const coming=mine===1||teaAsked>now;
-    btn.hidden=!I||I.me<0||mine===2;
-    btn.disabled=coming;
-    const label=coming?'Çay geliyor':'Çay söyle'; if(btn.textContent!==label) btn.textContent=label;
+    btn.hidden=!I||I.me<0;
+    btn.disabled=coming||mine===2;
+    const label=coming?'Çay geliyor':mine===2?'Çay içiliyor':'Çay söyle'; if(btn.textContent!==label) btn.textContent=label;
+    renderSmoke(I,now);
+  }
+  /* ---------- Sigara ve iki ortak kül tablası (karşılıklı köşelerde) ---------- */
+  const CIG_DUR=180000; let cigAsked=0;
+  const cigG=(k,x,y,rot)=>`<g class="cig cig${k}" transform="translate(${x} ${y}) rotate(${rot})"><rect x="0" y="-2.6" width="10" height="5.2" rx="1" fill="#d9903d"/><rect class="paper" x="10" y="-2.6" width="24" height="5.2" fill="#f7f5ee" stroke="#cfcabb" stroke-width=".6"/><g class="tip"><rect x="0" y="-2.6" width="3.6" height="5.2" rx="1" fill="#8d8d8d"/><rect x="0" y="-2.6" width="1.7" height="5.2" fill="#e5482b"/><g transform="rotate(${-rot})"><path class="smoke s1" d="M2 -4c-4 -6 4 -9 0 -16"/><path class="smoke s2" d="M4 -3c4 -7 -4 -10 1 -18"/></g></g></g>`;
+  const buttG=[[36,42,20],[53,45,-30],[45,38,80],[40,47,-10],[57,40,40],[47,48,150]].map(([x,y,r])=>`<g class="butt" transform="translate(${x} ${y}) rotate(${r})"><rect x="-5" y="-2" width="7" height="4" rx="1" fill="#d9903d"/><rect x="2" y="-2" width="4" height="4" fill="#efece2"/><rect x="6" y="-2" width="2" height="4" fill="#6b6b6b"/></g>`).join('');
+  const ashSVG=`<svg viewBox="0 0 90 64" aria-hidden="true"><ellipse cx="45" cy="40" rx="38" ry="19" fill="#7e8a90" stroke="#49535a" stroke-width="1.5"/><ellipse cx="45" cy="38.5" rx="35.5" ry="17" fill="none" stroke="rgba(255,255,255,.35)"/><ellipse cx="45" cy="41" rx="27" ry="12" fill="#2c3236"/><ellipse cx="45" cy="44" rx="14" ry="5" fill="#6d6d6d" opacity=".55"/>${buttG}${cigG(0,84,30,160)}${cigG(1,6,30,20)}</svg>`;
+  $('ashA').innerHTML=ashSVG; $('ashB').innerHTML=ashSVG;
+  function lighter(){   // çakmak sesi
+    if(!A.on) return;
+    try{ const c=A.ctx; for(const d of [0,0.13]){ const s=c.createBufferSource(); s.buffer=A.white; const f=c.createBiquadFilter(); f.type='highpass'; f.frequency.value=3500;
+      const g=c.createGain(), t=c.currentTime+d; g.gain.setValueAtTime(0.16,t); g.gain.exponentialRampToValueAtTime(0.001,t+0.04); s.connect(f); f.connect(g); g.connect(A.out); s.start(t); s.stop(t+0.05); } }catch(e){}
+  }
+  function renderSmoke(I,now){
+    const TA=$('ashA'), TB=$('ashB'), cb=$('cigBtn');
+    TA.hidden=TB.hidden=!I; cb.hidden=!I||I.me<0;
+    if(!I) return;
+    /* A tablası 0 ve 1 numaralı koltukların, B tablası 2 ve 3'ün arasındaki köşede durur. */
+    const ca='ash c'+I.pos(0), cbn='ash c'+I.pos(2);
+    if(TA.className!==ca) TA.className=ca; if(TB.className!==cbn) TB.className=cbn;
+    for(let p=0;p<4;p++){
+      const el=(p<2?TA:TB).querySelector('.cig'+(p%2)), t0=I.cig[p], dt=now-t0, lit=!!t0&&dt<CIG_DUR;
+      if(lit) el.style.setProperty('--b',Math.max(0.04,1-Math.max(0,dt)/CIG_DUR).toFixed(3));
+      el.classList.toggle('lit',lit);
+    }
+    [TA,TB].forEach((el,k)=>el.querySelectorAll('.butt').forEach((b,i)=>b.classList.toggle('on',i<(I.butts[k]||0))));
+    const t0=I.me>=0?I.cig[I.me]:0, lit=!!t0&&now-t0<CIG_DUR, wait=cigAsked>now;
+    cb.disabled=lit||wait;
+    const label=lit||wait?'Sigara yanıyor':'Sigara yak'; if(cb.textContent!==label) cb.textContent=label;
   }
   function teaTick(){
     if(mode&&boss()&&S&&S.phase!=='lobby'){
       S.tea=S.tea||[0,0,0,0]; const now=Date.now(); let ch=false;
+      S.cig=S.cig||[0,0,0,0]; S.butts=S.butts||[0,0];
+      for(let p=0;p<4;p++) if(S.cig[p]&&now-S.cig[p]>=CIG_DUR){ S.cig[p]=0; const k=p<2?0:1; S.butts[k]=Math.min(6,S.butts[k]+1); ch=true; }   // biten sigara izmarit olur
       for(let p=0;p<4;p++){
         if(S.tea[p]&&now-S.tea[p]>TEA_ALL){ S.tea[p]=0; ch=true; }
-        if(S.seats[p].ai&&!S.tea[p]){   // bilgisayar oyuncular ara sıra kendileri çay söyler
-          if(!teaNext[p]) teaNext[p]=now+30000+Math.random()*150000;
-          else if(now>=teaNext[p]){ teaNext[p]=0; S.tea[p]=now; ch=true; }
-        }
       }
       if(ch) teaPush();
     }
     renderTea();
   }
   setInterval(teaTick,1000);
-  const teaInfo=()=>V&&V.seats&&!['wait','notfound','closed'].includes(V.phase)?{tea:(V.tea||[0,0,0,0]).map(t=>t?t+(boss()?0:NET.skew):0),me:V.me,pos}:null;
-  function teaPush(){ if(V) V.tea=S.tea.slice(); save(); sync(); renderTea(); }
+  const teaInfo=()=>V&&V.seats&&!['wait','notfound','closed'].includes(V.phase)?{tea:(V.tea||[0,0,0,0]).map(t=>t?t+(boss()?0:NET.skew):0),cig:(V.cig||[0,0,0,0]).map(t=>t?t+(boss()?0:NET.skew):0),butts:V.butts||[0,0],me:V.me,pos}:null;
+  function teaPush(){ if(V){ V.tea=(S.tea||[0,0,0,0]).slice(); V.cig=(S.cig||[0,0,0,0]).slice(); V.butts=(S.butts||[0,0]).slice(); } save(); sync(); renderTea(); }
+  $('cigBtn').addEventListener('click',()=>{
+    if(!V||V.me<0) return;
+    if(boss()){ S.cig=S.cig||[0,0,0,0]; if(!S.cig[0]){ S.cig[0]=Date.now(); lighter(); teaPush(); } }
+    else if(NET.ok){ send(T()+'/a',{t:'cig',pid:NET.pid}); cigAsked=Date.now()+3000; lighter(); renderTea(); }
+  });
   $('teaBtn').addEventListener('click',()=>{
     if(!V||V.me<0) return;
     if(boss()){ S.tea=S.tea||[0,0,0,0]; S.tea[0]=Date.now(); teaPush(); }
@@ -912,7 +970,7 @@ function ui(){
   const seatsFor=()=>[0,1,2,3].map(p=>p===0?{name:myName(),ai:false,tag:'host'}:{name:AI_NAMES[p],ai:true,tag:null});
   function showMenu(on){ $('menu').hidden=!on; }
   function remember(){ try{localStorage.setItem('batak-ad',$('nick').value);}catch(e){} }
-  function reset(){ clearTimeout(timer); sel=-1; origin=null; sweepKey=''; plan={round:-1,top:[]}; NET.pub=null; NET.hand=[]; NET.handRound=-1; NET.pending=false; NET.last=0; NET.ever=false; NET.skew=0; NET.skewN=0; teaAsked=0; H.pids=[null,null,null,null]; for(let i=0;i<4;i++){$('slot'+i).innerHTML='';$('slot'+i).dataset.c='';} }
+  function reset(){ clearTimeout(timer); sel=-1; origin=null; sweepKey=''; plan={round:-1,top:[]}; NET.pub=null; NET.hand=[]; NET.handRound=-1; NET.pending=false; NET.last=0; NET.ever=false; NET.skew=0; NET.skewN=0; teaAsked=0; cigAsked=0; H.pids=[null,null,null,null]; for(let i=0;i<4;i++){$('slot'+i).innerHTML='';$('slot'+i).dataset.c='';} }
   let hostRun=0;
   function startSolo(){ reset(); remember(); mode='solo'; NET.room=''; blank(seatsFor()); freshRound(); showMenu(false); go(); }
   function startHost(){
