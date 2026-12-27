@@ -99,6 +99,12 @@ button:focus-visible{outline:3px solid var(--brass);outline-offset:2px}
 .hand .card.r1{top:calc(var(--cw)*1.14)}
 .hand .card.no{filter:brightness(.6) saturate(.7)}
 .hand .card.sel{--lift:calc(var(--cw)*-.24);transform:rotate(var(--a,0deg)) translateY(var(--lift));box-shadow:0 0 0 3px var(--brass),0 8px 14px rgba(0,0,0,.45)}
+.hist{max-height:172px;overflow:auto;border-radius:8px}
+.hist .res th,.hist .res td{text-align:center;width:25%}
+.hist .res thead th{position:sticky;top:0;background:var(--ivory);color:var(--ink);font-size:13px;font-weight:700}
+.hist .res td small{display:block;font-size:11px;font-weight:400;color:#6a756f}
+.hist .res td small.neg{color:var(--red);font-weight:700}
+.hist .res tr:last-child td{font-weight:700;background:#ebe4cf}
 .hand.still .card{transition:none}
 .card .fig{position:absolute;left:29%;top:19%;width:48%;height:auto}
 .hand .palm{position:absolute;left:50%;bottom:calc(var(--cw)*-.2);width:calc(var(--cw)*2.5);transform:translateX(-42%);pointer-events:none;z-index:3;filter:drop-shadow(0 -2px 5px rgba(0,0,0,.35))}
@@ -325,7 +331,7 @@ function aiBid(p){
 
 /* ---------- Oyun durumu (yalnızca masa sahibinin tarayıcısında tutulur) ---------- */
 function blank(seats){
-  S={scores:[0,0,0,0],dealer:3,round:0,seats,phase:'lobby',turn:-1,first:0,bid:4,decl:-1,forced:false,
+  S={scores:[0,0,0,0],dealer:3,round:0,hist:[],seats,phase:'lobby',turn:-1,first:0,bid:4,decl:-1,forced:false,
      bidLog:[null,null,null,null],bidCount:0,trump:-1,hands:[[],[],[],[]],trick:[],tricks:[0,0,0,0],played:[],
      voids:[0,1,2,3].map(()=>[false,false,false,false]),broken:false,last:null,champ:-1};
 }
@@ -365,6 +371,7 @@ function applyCollect(){
   if(S.hands[0].length) { S.phase='play'; return; }
   const delta=[0,1,2,3].map(p=>roundScore(p,S.tricks,S.decl,S.bid));
   delta.forEach((d,p)=>S.scores[p]+=d);
+  (S.hist=S.hist||[]).push(delta);
   S.last={delta,made:S.tricks[S.decl]>=S.bid};
   const top=Math.max(...S.scores);
   if(top>=TARGET){S.phase='gameOver';S.champ=S.scores.indexOf(top);} else S.phase='roundEnd';
@@ -483,7 +490,7 @@ function ui(){
   function pubState(){
     return {seats:S.seats.map(s=>({name:s.name,ai:s.ai,tag:s.tag||null})),counts:S.hands.map(h=>h.length),
       phase:S.phase,turn:S.turn,bid:S.bid,decl:S.decl,forced:S.forced,bidLog:S.bidLog,trump:S.trump,trick:S.trick,
-      tricks:S.tricks,scores:S.scores,last:S.last,champ:S.champ,round:S.round,broken:S.broken,code:NET.room};
+      tricks:S.tricks,scores:S.scores,hist:S.hist||[],last:S.last,champ:S.champ,round:S.round,broken:S.broken,code:NET.room};
   }
   function sync(){
     if(mode!=='host'||!NET.ok) return;
@@ -713,6 +720,14 @@ function ui(){
   function seatList(){
     return `<ul class="who">${V.seats.map((s,p)=>`<li>${nm(p)||'—'}<span>${s.ai?'bilgisayar':p===0?'masa sahibi':'oyuncu'}</span></li>`).join('')}</ul>`;
   }
+  /* Puan çizelgesi: her oyuncu bir sütun, her el bir satır; puanlar aşağı doğru toplanarak gider. */
+  function histTable(hist,cols,scores){
+    if(!hist||!hist.length) hist=[scores];
+    const run=[0,0,0,0];
+    const body=hist.map(d=>'<tr>'+cols.map(([p])=>{run[p]+=d[p];
+      return `<td>${signed(run[p]).replace('+','')}<small class="${d[p]<0?'neg':''}">${signed(d[p])}</small></td>`;}).join('')+'</tr>').join('');
+    return `<div class="hist"><table class="res"><thead><tr>${cols.map(c=>`<th>${c[1]}</th>`).join('')}</tr></thead><tbody>${body}</tbody></table></div>`;
+  }
   function renderPanel(){
     const el=$('panel'); let h='';
     const mine=V.turn===V.me&&!NET.pending;
@@ -735,14 +750,13 @@ function ui(){
       const d=V.decl, made=V.last.made, over=V.phase==='gameOver';
       const head=over?(V.champ===V.me?'Oyunu sen kazandın':`Oyunu ${nm(V.champ)} kazandı`)
         :d===V.me?(made?'İhaleyi tutturdun':'Battın'):`${nm(d)} ${made?'ihaleyi tutturdu':'battı'}`;
-      const rows=[0,1,2,3].map(p=>{const x=V.last.delta[p];
-        return `<tr><td>${nm(p)}${p===d?' (ihale '+V.bid+')':''}</td><td>${V.tricks[p]}</td><td class="${x<0?'neg':'pos'}">${signed(x)}</td><td>${signed(V.scores[p]).replace('+','')}</td></tr>`;}).join('');
       h=`<h2>${head}</h2><p>${nm(d)}: ${V.bid} söylendi, ${V.tricks[d]} el alındı.</p>
-         <table class="res"><thead><tr><th>Oyuncu</th><th>El</th><th>Puan</th><th>Toplam</th></tr></thead><tbody>${rows}</tbody></table>`+
+         ${histTable(V.hist,[0,1,2,3].map(i=>{const p=V.me<0?i:(V.me+i)%4;return [p,nm(p)];}),V.scores)}`+
          (boss()?`<button type="button" class="primary" data-act="${over?'again':'next'}">${over?'Yeni oyun':'Sonraki el'}</button>`
                 :`<p style="margin:10px 0 0">${over?'Yeni oyunu masa sahibi başlatır.':'Sonraki eli masa sahibi başlatır.'}</p>`);
     }
     el.hidden=!h; el.innerHTML=h?`<div class="sheet">${h}</div>`:'';
+    const hb=el.querySelector('.hist'); if(hb) hb.scrollTop=hb.scrollHeight;
   }
   function render(){ if(!V) return; renderHead();renderSeats();renderTrick();renderHand();renderMsg();renderPanel(); }
 
@@ -770,7 +784,7 @@ function ui(){
     else if(!boss()) return;
     else if(a==='start'){ freshRound(); go(); }
     else if(a==='next'&&S.phase==='roundEnd'){ nextRound(); go(); }
-    else if(a==='again'&&S.phase==='gameOver'){ S.scores=[0,0,0,0]; S.dealer=3; S.round=0; freshRound(); go(); }
+    else if(a==='again'&&S.phase==='gameOver'){ S.scores=[0,0,0,0]; S.hist=[]; S.dealer=3; S.round=0; freshRound(); go(); }
   });
   function share(){
     const url=link(), done=t=>{$('msg').textContent=t;};
