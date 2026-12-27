@@ -389,14 +389,18 @@ function tryMove(p,type,v){
 /* ---------- Arayüz ve ağ ---------- */
 function ui(){
   const $=id=>document.getElementById(id);
-  const KEY='batak-oturum', BROKER='wss://broker.emqx.io:8084/mqtt', TOPIC='hipodr-batak/v1/';
+  const KEY='batak-oturum', TOPIC='hipodr-batak/v1/';
+  /* Ücretsiz, herkese açık mesaj sunucuları. Masa kodunun ilk harfi hangisinin kullanıldığını söyler. */
+  const BROKERS=['wss://mqtt.eclipseprojects.io/mqtt','wss://broker.emqx.io:8084/mqtt','wss://broker.hivemq.com:8884/mqtt'];
   const ABC='ABCDEFGHJKLMNPRSTUVYZ23456789';
   const rid=n=>{let s='';for(let i=0;i<n;i++) s+=ABC[(Math.random()*ABC.length)|0];return s;};
+  const brokerOf=code=>Math.max(0,Math.min(BROKERS.length-1,Math.floor(ABC.indexOf(code[0])/10)));
+  const roomFor=b=>ABC[b*10+((Math.random()*(b===2?9:10))|0)]+rid(4);
   const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
   let mode=null;            // 'solo' | 'host' | 'guest'
   let V=null;               // ekrana çizilen görünüm (herkes kendini altta görür)
   let timer=null, sel=-1, origin=null, sweepKey='';
-  const NET={c:null,room:'',pid:'',tag:'',ok:false,pub:null,hand:[],handRound:-1,pending:false,last:0};
+  const NET={c:null,room:'',pid:'',tag:'',ok:false,ever:false,pub:null,hand:[],handRound:-1,pending:false,last:0};
   const H={pids:[null,null,null,null]};   // masa sahibi: koltuk -> oyuncu kimliği
   const calm=matchMedia('(prefers-reduced-motion:reduce)').matches;
   const mid=r=>[r.left+r.width/2,r.top+r.height/2];
@@ -472,11 +476,11 @@ function ui(){
     if(typeof mqtt==='undefined'){ netText('Bağlantı kütüphanesi yüklenemedi'); return; }
     if(NET.c){try{NET.c.end(true);}catch(e){}}
     NET.ok=false;
-    const c=NET.c=mqtt.connect(BROKER,{clientId:'batak_'+rid(12),keepalive:30,reconnectPeriod:2500,connectTimeout:9000,clean:true});
+    const c=NET.c=mqtt.connect(BROKERS[brokerOf(NET.room)],{clientId:'batak_'+rid(12),keepalive:30,reconnectPeriod:2500,connectTimeout:9000,clean:true});
     c.on('connect',()=>{
       if(c!==NET.c) return;
       NET.ok=true;
-      if(mode==='host'){ c.subscribe(T()+'/a',{qos:1}); sync(); }
+      if(mode==='host'){ c.subscribe(T()+'/a',{qos:1}); if(!NET.ever){NET.ever=true;save();render();} sync(); }
       else { c.subscribe([T()+'/s',T()+'/h/'+NET.pid],{qos:1}); send(T()+'/a',{t:'join',pid:NET.pid,tag:NET.tag,name:myName()}); }
       netText();
     });
@@ -679,6 +683,7 @@ function ui(){
     if(V.phase==='wait') h=`<h2>Masaya bağlanılıyor</h2><p>Masa ${esc(NET.room)} aranıyor.</p><button type="button" class="primary" data-act="menu">Vazgeç</button>`;
     else if(V.phase==='notfound') h=`<h2>Masa bulunamadı</h2><p>${esc(NET.room)} koduyla açık bir masa yok. Kodu kontrol et; masa sahibinin sayfası açık olmalı.</p><button type="button" class="primary" data-act="menu">Menüye dön</button>`;
     else if(V.phase==='closed') h=`<h2>Masa kapandı</h2><p>Masa sahibi oyundan çıktı.</p><button type="button" class="primary" data-act="menu">Menüye dön</button>`;
+    else if(V.phase==='lobby'&&mode==='host'&&!NET.ever) h=`<h2>Masa kuruluyor</h2><p>Sunucuya bağlanılıyor, birkaç saniye sürebilir.</p><button type="button" class="primary" data-act="menu">Vazgeç</button>`;
     else if(V.phase==='lobby'&&mode==='host') h=`<h2>Masa kodu</h2><div class="code">${esc(NET.room)}</div><p class="link">${esc(link())}</p>
         <button type="button" class="primary" data-act="share" style="margin-top:0">Linki paylaş</button>${seatList()}
         <button type="button" class="primary" data-act="start">Oyunu başlat</button>`;
@@ -756,13 +761,21 @@ function ui(){
   const seatsFor=()=>[0,1,2,3].map(p=>p===0?{name:myName(),ai:false,tag:'host'}:{name:AI_NAMES[p],ai:true,tag:null});
   function showMenu(on){ $('menu').hidden=!on; }
   function remember(){ try{localStorage.setItem('batak-ad',$('nick').value);}catch(e){} }
-  function reset(){ clearTimeout(timer); sel=-1; origin=null; sweepKey=''; plan={round:-1,top:[]}; NET.pub=null; NET.hand=[]; NET.handRound=-1; NET.pending=false; NET.last=0; H.pids=[null,null,null,null]; for(let i=0;i<4;i++){$('slot'+i).innerHTML='';$('slot'+i).dataset.c='';} }
+  function reset(){ clearTimeout(timer); sel=-1; origin=null; sweepKey=''; plan={round:-1,top:[]}; NET.pub=null; NET.hand=[]; NET.handRound=-1; NET.pending=false; NET.last=0; NET.ever=false; H.pids=[null,null,null,null]; for(let i=0;i<4;i++){$('slot'+i).innerHTML='';$('slot'+i).dataset.c='';} }
+  let hostRun=0;
   function startSolo(){ reset(); remember(); mode='solo'; NET.room=''; blank(seatsFor()); freshRound(); showMenu(false); go(); }
   function startHost(){
     if(typeof mqtt==='undefined'){ $('mErr').textContent='İnternet bağlantısı kurulamadı. Sayfayı yenileyip tekrar dene.'; return; }
-    reset(); remember(); mode='host'; NET.room=rid(5); NET.pid=rid(16); NET.tag='host';
-    blank(seatsFor()); showMenu(false); connect(); go();
-    try{history.replaceState(null,'','#'+NET.room);}catch(e){}
+    reset(); remember(); mode='host'; NET.pid=rid(16); NET.tag='host';
+    blank(seatsFor()); showMenu(false);
+    const run=++hostRun;
+    (function attempt(b){   // sırayla sunucuları dener; bağlanan sunucu masa koduna işlenir
+      if(mode!=='host'||run!==hostRun||NET.ever) return;
+      if(b>=BROKERS.length){ leave(); $('mErr').textContent='Oyun sunucusuna bağlanılamadı. İnterneti kontrol edip tekrar dene.'; return; }
+      NET.room=roomFor(b); connect(); go();
+      try{history.replaceState(null,'','#'+NET.room);}catch(e){}
+      setTimeout(()=>attempt(b+1),7000);
+    })(0);
   }
   function startGuest(code){
     if(typeof mqtt==='undefined'){ $('mErr').textContent='İnternet bağlantısı kurulamadı. Sayfayı yenileyip tekrar dene.'; return; }
@@ -798,7 +811,7 @@ function ui(){
     reset(); mode=old.mode; NET.room=old.room||''; NET.pid=old.pid||rid(16); NET.tag=old.tag||rid(8);
     if(mode==='guest'){ V=emptyView('wait'); showMenu(false); render(); connect();
       setTimeout(()=>{ if(mode==='guest'&&!NET.pub){ V=emptyView('notfound'); render(); } },9000); }
-    else if(old.S&&old.S.seats&&old.S.hands){ S=old.S; H.pids=old.pids||H.pids; showMenu(false); if(mode==='host') connect(); go(); }
+    else if(old.S&&old.S.seats&&old.S.hands){ S=old.S; H.pids=old.pids||H.pids; NET.ever=true; showMenu(false); if(mode==='host') connect(); go(); }
     else { mode=null; }
   } else if(hash.length===5) $('code').value=hash;
 }
