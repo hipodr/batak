@@ -152,6 +152,20 @@ button:focus-visible{outline:3px solid var(--brass);outline-offset:2px}
 .ash .smoke{fill:none;stroke:#ececec;stroke-width:2.2;stroke-linecap:round;opacity:0;animation:smoke 3.2s ease-out infinite}
 .ash .smoke.s2{animation-delay:1.6s}
 @keyframes smoke{0%{opacity:0;transform:translateY(4px)}25%{opacity:.55}100%{opacity:0;transform:translateY(-22px)}}
+.p0,.d0{--mx:0px;--my:95px;--rot:0deg}.p1,.d1{--mx:95px;--my:0px;--rot:-90deg}.p2,.d2{--mx:0px;--my:-95px;--rot:180deg}.p3,.d3{--mx:-95px;--my:0px;--rot:90deg}
+.tea .grab{position:absolute;inset:0;opacity:0;transform:rotate(var(--rot,0deg))}
+.tea .grab svg{overflow:visible}
+.tea.sip{animation:sipMove 2.6s ease-in-out}
+.tea.sip .grab{animation:sipHand 2.6s ease-in-out}
+.tea.sip .grab svg{animation:sipArm 2.6s ease-in-out}
+.ash .phand{opacity:0}
+.ash .phand.h0{transform:translate(84px,30px) rotate(var(--rot,0deg))}
+.ash .phand.h1{transform:translate(6px,30px) rotate(var(--rot,0deg))}
+.ash .cigw.puff{animation:sipMove 2.6s ease-in-out}
+.ash .cigw.puff .phand{animation:sipHand 2.6s ease-in-out}
+@keyframes sipMove{0%,24%{transform:none}46%,62%{transform:translate(var(--mx),var(--my))}84%,100%{transform:none}}
+@keyframes sipHand{0%{opacity:0}10%,90%{opacity:1}100%{opacity:0}}
+@keyframes sipArm{0%{transform:translateY(70px)}22%,86%{transform:none}100%{transform:translateY(70px)}}
 .hand.still .card{transition:none}
 .card .fig{position:absolute;left:29%;top:19%;width:48%;height:auto}
 .hand .palm{position:absolute;left:50%;bottom:calc(var(--cw)*-.2);width:calc(var(--cw)*2.5);transform:translateX(-42%);pointer-events:none;z-index:3;filter:drop-shadow(0 -2px 5px rgba(0,0,0,.35))}
@@ -793,7 +807,11 @@ function ui(){
 <path d="M20 8C20 22 27 28 27 38 27 46 21 50 21 58 21 66 26 70 31 71H49C54 70 59 66 59 58 59 50 53 46 53 38 53 28 60 22 60 8Z" fill="rgba(255,255,255,.16)" stroke="rgba(255,255,255,.8)" stroke-width="1.6"/>
 <ellipse cx="40" cy="8" rx="20" ry="4" fill="rgba(255,255,255,.12)" stroke="rgba(255,255,255,.85)" stroke-width="1.4"/>
 <path d="M25 14c1 9 6 14 6 23" stroke="#fff" stroke-opacity=".5" stroke-width="2" fill="none" stroke-linecap="round"/></svg>`;
-  for(let i=0;i<4;i++) $('tea'+i).innerHTML=teaSVG(i);
+  /* Bardağı tutan el ve kol: yudum alınırken oyuncunun kenarından uzanır. */
+  const GRAB='<div class="grab"><svg viewBox="0 0 80 86" aria-hidden="true"><path d="M28 260V62c-8-2-14-8-14-17 0-8 5-13 12-13h30c7 0 12 5 12 13 0 9-6 15-14 17v198Z" fill="#dfae86" stroke="#b07f58" stroke-width="2"/><path d="M24 40h34M24 47h34M27 54h28" stroke="#b98a63" stroke-width="1.4" stroke-linecap="round" fill="none"/></svg></div>';
+  const TEA_SIPS=10, CIG_PUFFS=8;
+  const play=(el,cls,ms)=>{ el.classList.remove(cls); void el.getBoundingClientRect(); el.classList.add(cls); setTimeout(()=>el.classList.remove(cls),ms+80); };
+  for(let i=0;i<4;i++) $('tea'+i).innerHTML=teaSVG(i)+GRAB;
   const teaNext=[0,0,0,0]; let teaAsked=0;
   function teaPing(){   // bardak masaya konurken kaşık şıngırtısı
     if(!A.on) return;
@@ -811,7 +829,14 @@ function ui(){
       if(el.dataset.pk!==pk){ if(el.dataset.pk) el.classList.remove(...el.dataset.pk.split(' ')); el.classList.add('p'+i,'k'+k); el.dataset.pk=pk; }
       if(t0&&dt>=TEA_WAIT&&dt<TEA_ALL){
         keep[i]=true;
-        el.style.setProperty('--lvl',Math.max(0,1-(dt-TEA_WAIT)/TEA_DUR).toFixed(3));
+        /* Çay kendiliğinden azalmaz: ara ara el uzanır, bardak oyuncuya gidip bir yudum eksik döner. */
+        const sips=Math.min(TEA_SIPS,Math.floor((dt-TEA_WAIT)/(TEA_DUR/TEA_SIPS))), lvl=(1-sips/TEA_SIPS).toFixed(3), key=t0+':'+sips, old=el.dataset.sip||'';
+        if(old!==key){
+          const fresh=old.split(':')[0]!==String(t0)||!el.classList.contains('on');
+          el.dataset.sip=key;
+          if(fresh||calm) el.style.setProperty('--lvl',lvl);
+          else { play(el,'sip',2600); setTimeout(()=>el.style.setProperty('--lvl',lvl),1250); }
+        }
         if(!el.classList.contains('on')){ el.classList.add('on'); if(dt<TEA_WAIT+3000) teaPing(); }
       }
       if(p===I.me&&t0&&dt<TEA_ALL) mine=dt<TEA_WAIT?1:2;
@@ -825,7 +850,7 @@ function ui(){
   }
   /* ---------- Sigara ve iki ortak kül tablası (karşılıklı köşelerde) ---------- */
   const CIG_DUR=180000; let cigAsked=0;
-  const cigG=(k,x,y,rot)=>`<g class="cig cig${k}" transform="translate(${x} ${y}) rotate(${rot})"><rect x="0" y="-2.6" width="10" height="5.2" rx="1" fill="#d9903d"/><rect class="paper" x="10" y="-2.6" width="24" height="5.2" fill="#f7f5ee" stroke="#cfcabb" stroke-width=".6"/><g class="tip"><rect x="0" y="-2.6" width="3.6" height="5.2" rx="1" fill="#8d8d8d"/><rect x="0" y="-2.6" width="1.7" height="5.2" fill="#e5482b"/><g transform="rotate(${-rot})"><path class="smoke s1" d="M2 -4c-4 -6 4 -9 0 -16"/><path class="smoke s2" d="M4 -3c4 -7 -4 -10 1 -18"/></g></g></g>`;
+  const cigG=(k,x,y,rot)=>`<g class="cigw"><g class="cig cig${k}" transform="translate(${x} ${y}) rotate(${rot})"><rect x="0" y="-2.6" width="10" height="5.2" rx="1" fill="#d9903d"/><rect class="paper" x="10" y="-2.6" width="24" height="5.2" fill="#f7f5ee" stroke="#cfcabb" stroke-width=".6"/><g class="tip"><rect x="0" y="-2.6" width="3.6" height="5.2" rx="1" fill="#8d8d8d"/><rect x="0" y="-2.6" width="1.7" height="5.2" fill="#e5482b"/><g transform="rotate(${-rot})"><path class="smoke s1" d="M2 -4c-4 -6 4 -9 0 -16"/><path class="smoke s2" d="M4 -3c4 -7 -4 -10 1 -18"/></g></g></g><g class="phand h${k}"><path d="M-7 170V10c-3-2-5-5-5-9 0-5 4-8 9-8h8c5 0 9 3 9 8 0 4-2 7-5 9v160Z" fill="#dfae86" stroke="#b07f58" stroke-width="1.6"/><path d="M-7 0h14" stroke="#b98a63" stroke-width="1.2" stroke-linecap="round"/></g></g>`;
   const buttG=[[36,42,20],[53,45,-30],[45,38,80],[40,47,-10],[57,40,40],[47,48,150]].map(([x,y,r])=>`<g class="butt" transform="translate(${x} ${y}) rotate(${r})"><rect x="-5" y="-2" width="7" height="4" rx="1" fill="#d9903d"/><rect x="2" y="-2" width="4" height="4" fill="#efece2"/><rect x="6" y="-2" width="2" height="4" fill="#6b6b6b"/></g>`).join('');
   const ashSVG=`<svg viewBox="0 0 90 64" aria-hidden="true"><ellipse cx="45" cy="40" rx="38" ry="19" fill="#7e8a90" stroke="#49535a" stroke-width="1.5"/><ellipse cx="45" cy="38.5" rx="35.5" ry="17" fill="none" stroke="rgba(255,255,255,.35)"/><ellipse cx="45" cy="41" rx="27" ry="12" fill="#2c3236"/><ellipse cx="45" cy="44" rx="14" ry="5" fill="#6d6d6d" opacity=".55"/>${buttG}${cigG(0,84,30,160)}${cigG(1,6,30,20)}</svg>`;
   $('ashA').innerHTML=ashSVG; $('ashB').innerHTML=ashSVG;
@@ -843,7 +868,17 @@ function ui(){
     if(TA.className!==ca) TA.className=ca; if(TB.className!==cbn) TB.className=cbn;
     for(let p=0;p<4;p++){
       const el=(p<2?TA:TB).querySelector('.cig'+(p%2)), t0=I.cig[p], dt=now-t0, lit=!!t0&&dt<CIG_DUR;
-      if(lit) el.style.setProperty('--b',Math.max(0.04,1-Math.max(0,dt)/CIG_DUR).toFixed(3));
+      if(lit){   // sigara da ara ara ele alınır, bir nefes çekilip kısalmış olarak döner
+        const w=el.parentNode, d='d'+I.pos(p);
+        if(w.dataset.d!==d){ if(w.dataset.d) w.classList.remove(w.dataset.d); w.classList.add(d); w.dataset.d=d; }
+        const puffs=Math.min(CIG_PUFFS,Math.floor(Math.max(0,dt)/(CIG_DUR/CIG_PUFFS))), b=Math.max(0.04,1-puffs/CIG_PUFFS).toFixed(3), key=t0+':'+puffs, old=el.dataset.puff||'';
+        if(old!==key){
+          const fresh=old.split(':')[0]!==String(t0)||!el.classList.contains('lit');
+          el.dataset.puff=key;
+          if(fresh||calm) el.style.setProperty('--b',b);
+          else { play(w,'puff',2600); setTimeout(()=>el.style.setProperty('--b',b),1250); }
+        }
+      }
       el.classList.toggle('lit',lit);
     }
     [TA,TB].forEach((el,k)=>el.querySelectorAll('.butt').forEach((b,i)=>b.classList.toggle('on',i<(I.butts[k]||0))));
