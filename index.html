@@ -93,6 +93,11 @@ button:focus-visible{outline:3px solid var(--brass);outline-offset:2px}
 .scores .neg b{color:#ff9a8f}
 .goal{margin:0;text-align:center;font-size:11px;color:var(--muted)}
 
+:root{--cw:clamp(58px,18vw,92px)}
+.hand{display:block;position:relative;padding:0;min-height:0;height:calc(var(--cw)*2.05);overflow:hidden}
+.hand .card{position:absolute;top:calc(var(--cw)*.32);left:calc(50% - var(--cw)/2);transform-origin:50% calc(var(--cw)*4.2);transform:rotate(var(--a,0deg)) translateY(var(--lift,0px));transition:transform .15s}
+.hand .card.no{filter:brightness(.6) saturate(.7)}
+.hand .card.sel{--lift:calc(var(--cw)*-.26);transform:rotate(var(--a,0deg)) translateY(var(--lift));box-shadow:0 0 0 3px var(--brass),0 8px 14px rgba(0,0,0,.45)}
 .net{font-style:normal;font-weight:400;color:var(--muted);font-size:12px;background:none;border:0;padding:0;text-align:right}
 .net b{color:var(--chalk);letter-spacing:.08em}
 .menu{position:fixed;inset:0;z-index:10;background:var(--room);display:grid;place-items:center;padding:20px 16px;overflow:auto}
@@ -643,17 +648,17 @@ function ui(){
       const cls=(mine&&!L.has(c)?' no':'')+(c===sel?' sel':'');
       return `<button type="button" class="card${isRed(c)?' red':''}${cls}" data-c="${c}" aria-label="${label(c)}"${mine&&!L.has(c)?' aria-disabled="true"':''}>${face(c)}</button>`;
     };
-    if(h.length&&(plan.round!==V.round||h.length===13)) plan={round:V.round,top:splitSuits(h)};
-    el.innerHTML=[h.filter(c=>plan.top.includes(suit(c))),h.filter(c=>!plan.top.includes(suit(c)))].filter(r=>r.length)
-      .map(r=>`<div class="row">${r.map(one).join('')}</div>`).join('');
+    el.innerHTML=h.map(one).join('');
     layoutHand();
   }
+  /* Yelpaze: kartlar elde tutulur gibi, alttaki ortak bir eksen etrafında açılır. */
   function layoutHand(){
-    const el=$('hand'), rows=[...el.children];
-    if(!rows.length) return;
-    const n=Math.max(...rows.map(r=>r.children.length));
-    const cw=rows[0].children[0].offsetWidth, ov=n>1?Math.min(5,(el.clientWidth-n*cw)/(n-1)):0;
-    for(const r of rows) for(let i=1;i<r.children.length;i++) r.children[i].style.marginLeft=ov+'px';
+    const el=$('hand'), cards=[...el.querySelectorAll('.card')], n=cards.length;
+    if(!n) return;
+    const cw=cards[0].offsetWidth, R=cw*4.2;
+    const max=Math.asin(Math.min(0.75,Math.max(0.1,(el.clientWidth-cw*1.05)/(2*R))))*180/Math.PI;
+    const stepA=n>1?Math.min(6.5,2*max/(n-1)):0;
+    cards.forEach((c,i)=>c.style.setProperty('--a',((i-(n-1)/2)*stepA).toFixed(2)+'deg'));
   }
   function renderHead(){
     let t='';
