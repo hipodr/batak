@@ -124,7 +124,6 @@ button:focus-visible{outline:3px solid var(--brass);outline-offset:2px}
 .tea.on{opacity:1;transform:none}
 .tea svg{display:block;width:100%;height:auto}
 .tea .liq{transform-box:fill-box;transform-origin:50% 100%;transform:scaleY(var(--lvl,1));transition:transform 1s linear}
-#tea0{right:5%;bottom:4%}#tea1{right:5%;top:4%}#tea2{left:5%;top:4%}#tea3{left:5%;bottom:4%}
 .tea-btn{position:absolute;right:4%;bottom:5%;background:rgba(8,26,21,.6);border:1px solid rgba(255,255,255,.3);border-radius:999px;color:var(--chalk);font-size:12px;font-weight:600;padding:7px 11px}
 .tea-btn:disabled{opacity:.75}
 .tea-btn[hidden]{display:none}
@@ -138,7 +137,10 @@ button:focus-visible{outline:3px solid var(--brass);outline-offset:2px}
 .table{min-height:252px}
 .hand{margin-top:calc(var(--cw)*-.22);pointer-events:none}
 .hand .card{pointer-events:auto}
-#tea0{right:19%;bottom:4%;left:auto;top:auto}#tea1{right:4%;top:22%;left:auto;bottom:auto}#tea2{left:19%;top:4%;right:auto;bottom:auto}#tea3{left:4%;bottom:22%;right:auto;top:auto}
+.tea.p0.k3{left:17%;bottom:4%}.tea.p0.k0{right:17%;bottom:4%}
+.tea.p1.k0{right:4%;bottom:24%}.tea.p1.k1{right:4%;top:24%}
+.tea.p2.k1{right:17%;top:4%}.tea.p2.k2{left:17%;top:4%}
+.tea.p3.k2{left:4%;top:24%}.tea.p3.k3{left:4%;bottom:24%}
 .ash{position:absolute;width:calc(var(--tw)*1.3);pointer-events:none;filter:drop-shadow(0 3px 4px rgba(0,0,0,.35))}
 .ash[hidden]{display:none}
 .ash svg{display:block;width:100%;height:auto;overflow:visible}
@@ -804,6 +806,9 @@ function ui(){
     let mine=0;
     if(I) for(let p=0;p<4;p++){
       const i=I.pos(p), el=$('tea'+i), t0=I.tea[p], dt=now-t0;
+      /* Bardak, oyuncunun kül tablası olmayan yanındaki köşeye konur (çay köşeleri de karşılıklıdır). */
+      const k=p%2?i:(i+3)%4, pk='p'+i+' k'+k;
+      if(el.dataset.pk!==pk){ if(el.dataset.pk) el.classList.remove(...el.dataset.pk.split(' ')); el.classList.add('p'+i,'k'+k); el.dataset.pk=pk; }
       if(t0&&dt>=TEA_WAIT&&dt<TEA_ALL){
         keep[i]=true;
         el.style.setProperty('--lvl',Math.max(0,1-(dt-TEA_WAIT)/TEA_DUR).toFixed(3));
