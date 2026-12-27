@@ -102,9 +102,12 @@ button:focus-visible{outline:3px solid var(--brass);outline-offset:2px}
 .hist{max-height:172px;overflow:auto;border-radius:8px}
 .hist .res th,.hist .res td{text-align:center;width:25%}
 .hist .res thead th{position:sticky;top:0;background:var(--ivory);color:var(--ink);font-size:13px;font-weight:700}
-.hist .res td small{display:block;font-size:11px;font-weight:400;color:#6a756f}
-.hist .res td small.neg{color:var(--red);font-weight:700}
-.hist .res tr:last-child td{font-weight:700;background:#ebe4cf}
+.hist .res td{white-space:nowrap}
+.hist .res td b{font:700 19px/1.2 var(--display);color:var(--ink)}
+.hist .res td small{display:inline;margin-left:3px;font-size:10px;font-weight:400;color:#a39d8b}
+.hist .res td small.neg{color:#c98a86}
+.hist .res tr:last-child td{background:#ebe4cf}
+.hist .res tr:last-child td b{font-size:22px}
 .drawerwrap{position:relative;height:58px;flex:none}
 .drawer{position:absolute;left:0;right:0;bottom:0;z-index:6;background:var(--room);border-radius:14px 14px 0 0;padding-top:9px}
 .drawer::before{content:"";position:absolute;top:2px;left:50%;width:36px;height:4px;margin-left:-18px;border-radius:2px;background:#3a5a50}
@@ -741,7 +744,7 @@ function ui(){
     if(!hist||!hist.length) hist=[scores];
     const run=[0,0,0,0];
     const body=hist.map(d=>'<tr>'+cols.map(([p])=>{run[p]+=d[p];
-      return `<td>${signed(run[p]).replace('+','')}<small class="${d[p]<0?'neg':''}">${signed(d[p])}</small></td>`;}).join('')+'</tr>').join('');
+      return `<td><b>${signed(run[p]).replace('+','')}</b><small class="${d[p]<0?'neg':''}">(${signed(d[p])})</small></td>`;}).join('')+'</tr>').join('');
     return `<div class="hist"><table class="res"><thead><tr>${cols.map(c=>`<th>${c[1]}</th>`).join('')}</tr></thead><tbody>${body}</tbody></table></div>`;
   }
   function renderPanel(){
