@@ -172,6 +172,15 @@ button:focus-visible{outline:3px solid var(--brass);outline-offset:2px}
 .cigfx svg{display:block;width:100%;height:auto;overflow:visible}
 .cigfx .smoke{fill:none;stroke:#ececec;stroke-width:1.4;stroke-linecap:round;opacity:0;animation:smoke 3.2s ease-out infinite}
 .cigfx .smoke.s2{animation-delay:1.6s}
+.tea svg{overflow:visible}
+.tea .hand{opacity:0;transform-origin:40px 40px;transform:rotate(var(--rot,0deg))}
+.tea.p0{--my:130px}.tea.p1{--mx:130px}.tea.p2{--my:-130px}.tea.p3{--mx:-130px}
+.tea.sip{animation:none}
+.tea.sip .lift{animation:sipMove 2.6s ease-in-out}
+.tea.sip .hand{animation:sipHand 2.6s ease-in-out}
+.tea.lifted .lift{visibility:hidden}
+.fxitem .plate{display:none}
+.fxitem .hand{opacity:1;transform:none}
 .hand.still .card{transition:none}
 .card .fig{position:absolute;left:29%;top:19%;width:48%;height:auto}
 .hand .palm{position:absolute;left:50%;bottom:calc(var(--cw)*-.2);width:calc(var(--cw)*2.5);transform:translateX(-42%);pointer-events:none;z-index:3;filter:drop-shadow(0 -2px 5px rgba(0,0,0,.35))}
@@ -807,34 +816,34 @@ function ui(){
   const FAST=/[?&]hizli/.test(location.search)?5:1;   // deneme için: adrese ?hizli eklenince çay ve sigara 5 kat hızlı biter
   const TEA_WAIT=5000, TEA_DUR=300000/FAST, TEA_GONE=5000, TEA_ALL=TEA_WAIT+TEA_DUR+TEA_GONE;
   const teaSVG=i=>`<svg viewBox="0 0 80 86" aria-hidden="true"><defs><clipPath id="tc${i}"><path d="M22 10C22 23 28.5 29 28.5 38 28.5 46 23 50 23 58 23 65 27 69 32 69.5H48C53 69 57 65 57 58 57 50 51.5 46 51.5 38 51.5 29 58 23 58 10Z"/></clipPath></defs>
-<ellipse cx="40" cy="71" rx="38" ry="12.5" fill="#fbfaf5" stroke="#cfc7b4" stroke-width="1.5"/>
+<g class="plate"><ellipse cx="40" cy="71" rx="38" ry="12.5" fill="#fbfaf5" stroke="#cfc7b4" stroke-width="1.5"/>
 <path d="M7 69l7-3M19 61l8-2M53 59l8 2M66 66l7 3M16 79l8 2M56 81l8-2" stroke="#c8322b" stroke-width="5" stroke-linecap="round" fill="none"/>
 <ellipse cx="40" cy="70" rx="21" ry="6" fill="#f1eee4" stroke="#ddd6c4"/>
-<path d="M67 38L57 72" stroke="#b9bdc2" stroke-width="3" stroke-linecap="round"/><ellipse cx="56" cy="74" rx="5.5" ry="3.2" fill="#cfd3d7" stroke="#a9adb2" transform="rotate(-20 56 74)"/>
-<g clip-path="url(#tc${i})"><rect class="liq" x="20" y="17" width="40" height="54" fill="#9a2416"/><rect class="liq" x="26" y="17" width="9" height="54" fill="#c24a2a" opacity=".55"/></g>
+<path d="M67 38L57 72" stroke="#b9bdc2" stroke-width="3" stroke-linecap="round"/><ellipse cx="56" cy="74" rx="5.5" ry="3.2" fill="#cfd3d7" stroke="#a9adb2" transform="rotate(-20 56 74)"/></g>
+<g class="lift"><g class="cup"><g clip-path="url(#tc${i})"><rect class="liq" x="20" y="17" width="40" height="54" fill="#9a2416"/><rect class="liq" x="26" y="17" width="9" height="54" fill="#c24a2a" opacity=".55"/></g>
 <path d="M20 8C20 22 27 28 27 38 27 46 21 50 21 58 21 66 26 70 31 71H49C54 70 59 66 59 58 59 50 53 46 53 38 53 28 60 22 60 8Z" fill="rgba(255,255,255,.16)" stroke="rgba(255,255,255,.8)" stroke-width="1.6"/>
 <ellipse cx="40" cy="8" rx="20" ry="4" fill="rgba(255,255,255,.12)" stroke="rgba(255,255,255,.85)" stroke-width="1.4"/>
-<path d="M25 14c1 9 6 14 6 23" stroke="#fff" stroke-opacity=".5" stroke-width="2" fill="none" stroke-linecap="round"/></svg>`;
+<path d="M25 14c1 9 6 14 6 23" stroke="#fff" stroke-opacity=".5" stroke-width="2" fill="none" stroke-linecap="round"/></g><g class="hand"><path d="M28 260V62c-8-2-14-8-14-17 0-8 5-13 12-13h30c7 0 12 5 12 13 0 9-6 15-14 17v198Z" fill="#dfae86" stroke="#b07f58" stroke-width="2"/><path d="M24 40h34M24 47h34M27 54h28" stroke="#b98a63" stroke-width="1.4" stroke-linecap="round" fill="none"/></g></g></svg>`;
   /* Kendi çayımız ve sigaramız: bize doğru büyüyerek yaklaşır (ağzımıza geliyormuş gibi), sonra yerine döner. */
-  function faceZoom(r,hide,cls,inner,scale,vname,v0,v1,mid){
+  function faceZoom(r,onHide,onShow,cls,inner,scale,varEl,vname,v0,v1,mid){
     const c=document.createElement('div'); c.className=cls+' fxitem';
     c.style.cssText=`left:${r.left}px;top:${r.top}px;width:${r.width}px;height:${r.height}px`;
     if(vname) c.style.setProperty(vname,v0||'1');
     c.innerHTML=inner; $('fx').appendChild(c);
     const dx=innerWidth/2-(r.left+r.width/2), dy=innerHeight*0.56-(r.top+r.height/2), dip=innerHeight*0.1;
-    hide.style.visibility='hidden';
+    onHide();
     c.animate([{transform:'translate(0px,0px) scale(1) rotate(0deg)',offset:0},
       {transform:`translate(${dx}px,${dy}px) scale(${scale}) rotate(-6deg)`,offset:.36},
       {transform:`translate(${dx}px,${dy+dip}px) scale(${scale*1.3}) rotate(-16deg)`,offset:.5},
       {transform:`translate(${dx}px,${dy}px) scale(${scale}) rotate(-6deg)`,offset:.64},
       {transform:'translate(0px,0px) scale(1) rotate(0deg)',offset:1}],{duration:3400,easing:'ease-in-out'});
-    setTimeout(()=>{ if(vname){ c.style.setProperty(vname,v1); hide.style.setProperty(vname,v1); } if(mid) mid(); },1700);
-    setTimeout(()=>{ c.remove(); hide.style.visibility=''; },3380);
+    setTimeout(()=>{ if(vname){ c.style.setProperty(vname,v1); varEl.style.setProperty(vname,v1); } if(mid) mid(); },1700);
+    setTimeout(()=>{ c.remove(); onShow(); },3380);
   }
   const cigFace=b=>{ const h=6+34*b, y=56-h;
     return `<svg viewBox="0 0 40 110" aria-hidden="true"><path class="smoke s1" d="M19 ${y-5}c-5-7 5-11 0-19"/><path class="smoke s2" d="M22 ${y-5}c5-8-5-12 1-21"/><rect x="16" y="${y}" width="8" height="${h}" fill="#f7f5ee" stroke="#cfcabb" stroke-width=".6"/><rect x="16" y="${y-3}" width="8" height="3.6" rx="1" fill="#8d8d8d"/><rect x="16" y="${y-0.4}" width="8" height="1.6" fill="#e5482b"/><rect x="16" y="56" width="8" height="13" rx="1" fill="#d9903d"/><path d="M6 200V78c-4-2-6-5-6-9 0-5 4-8 9-8h22c5 0 9 3 9 8 0 4-2 7-6 9v122Z" fill="#dfae86" stroke="#b07f58" stroke-width="1.6"/><path d="M4 69h32" stroke="#b98a63" stroke-width="1.2" stroke-linecap="round"/></svg>`; };
   /* Bardağı tutan el ve kol: yudum alınırken oyuncunun kenarından uzanır. */
-  const GRAB='<div class="grab"><svg viewBox="0 0 80 86" aria-hidden="true"><path d="M28 260V62c-8-2-14-8-14-17 0-8 5-13 12-13h30c7 0 12 5 12 13 0 9-6 15-14 17v198Z" fill="#dfae86" stroke="#b07f58" stroke-width="2"/><path d="M24 40h34M24 47h34M27 54h28" stroke="#b98a63" stroke-width="1.4" stroke-linecap="round" fill="none"/></svg></div>';
+  const GRAB='';
   const TEA_SIPS=10, CIG_PUFFS=8;
   const play=(el,cls,ms)=>{ el.classList.remove(cls); void el.getBoundingClientRect(); el.classList.add(cls); setTimeout(()=>el.classList.remove(cls),ms+80); };
   for(let i=0;i<4;i++) $('tea'+i).innerHTML=teaSVG(i)+GRAB;
@@ -861,7 +870,7 @@ function ui(){
           const fresh=old.split(':')[0]!==String(t0)||!el.classList.contains('on');
           el.dataset.sip=key;
           if(fresh||calm) el.style.setProperty('--lvl',lvl);
-          else if(p===I.me&&el.animate) faceZoom(el.getBoundingClientRect(),el,'tea on',el.innerHTML,4.2,'--lvl',el.style.getPropertyValue('--lvl'),lvl);
+          else if(p===I.me&&el.animate) faceZoom(el.getBoundingClientRect(),()=>el.classList.add('lifted'),()=>el.classList.remove('lifted'),'tea on',el.innerHTML.replace(/tc(\d)/g,'tcz$1'),4.2,el,'--lvl',el.style.getPropertyValue('--lvl'),lvl);
           else { play(el,'sip',2600); setTimeout(()=>el.style.setProperty('--lvl',lvl),1250); }
         }
         if(!el.classList.contains('on')){ el.classList.add('on'); if(dt<TEA_WAIT+3000) teaPing(); }
@@ -904,7 +913,7 @@ function ui(){
           el.dataset.puff=key;
           if(fresh||calm) el.style.setProperty('--b',b);
           else if(p===I.me&&el.animate){ const r=el.getBoundingClientRect(), cx=r.left+r.width/2, cy=r.top+r.height/2;
-            faceZoom({left:cx-13,top:cy-26,width:26,height:52},w,'cigfx',cigFace(parseFloat(el.style.getPropertyValue('--b'))||1),5,null,null,null,()=>el.style.setProperty('--b',b)); }
+            faceZoom({left:cx-13,top:cy-26,width:26,height:52},()=>{w.style.visibility='hidden';},()=>{w.style.visibility='';},'cigfx',cigFace(parseFloat(el.style.getPropertyValue('--b'))||1),5,null,null,null,null,()=>el.style.setProperty('--b',b)); }
           else { play(w,'puff',2600); setTimeout(()=>el.style.setProperty('--b',b),1250); }
         }
       }
